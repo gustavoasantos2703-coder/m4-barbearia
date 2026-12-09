@@ -1,0 +1,155 @@
+import Image from 'next/image';
+import { createClient } from '@supabase/supabase-js';
+import Booking from '@/components/Booking';
+import { DEFAULT_SETTINGS, type Barber, type Service } from '@/lib/types';
+
+const url = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
+const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
+
+async function loadCatalog() {
+  const client = createClient(url, anonKey);
+  const [{ data: barbers }, { data: services }, { data: settingsRows }] = await Promise.all([
+    client.from('barbers').select('*').eq('active', true).order('sort_order', { ascending: true }),
+    client.from('services').select('*').eq('active', true).order('sort_order', { ascending: true }),
+    client.from('settings').select('key, value'),
+  ]);
+  const settings = { ...DEFAULT_SETTINGS };
+  if (settingsRows) {
+    for (const r of settingsRows as { key: string; value: string }[]) {
+      if (r.key === 'whatsapp_number') settings.whatsapp_number = r.value;
+      if (r.key === 'sunday_open') settings.sunday_open = r.value === 'true';
+      if (r.key === 'hero_image_url') settings.hero_image_url = r.value;
+    }
+  }
+  return {
+    barbers: (barbers || []) as Barber[],
+    services: (services || []) as Service[],
+    settings,
+  };
+}
+
+function price(v: number | null) {
+  if (v === null || v === undefined) return 'A definir';
+  return v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+}
+
+export default async function Home() {
+  const { barbers, services, settings } = await loadCatalog();
+  const wa = settings.whatsapp_number.replace(/\D/g, '');
+  const waLink = wa ? `https://wa.me/${wa}?text=${encodeURIComponent('Olá! Quero agendar um horário na M4 Barbearia.')}` : null;
+  const heroStyle = settings.hero_image_url
+    ? { backgroundImage: `url(${settings.hero_image_url})` }
+    : undefined;
+
+  return (
+    <>
+      <header className="top">
+        <div className="container inner">
+          <a className="brand" href="#top">
+            <Image src="/logo.png" alt="M4 Barbearia" width={42} height={42} />
+            M4 BARBEARIA
+          </a>
+          <nav className="main">
+            <a href="#servicos">Serviços</a>
+            <a href="#barbeiros">Barbeiros</a>
+            <a href="#horarios">Horários</a>
+            <a href="#contato">Contato</a>
+          </nav>
+          <a className="btn small" href="#agendar">Agendar</a>
+        </div>
+      </header>
+
+      <section className={`hero ${settings.hero_image_url ? 'has-photo' : ''}`} style={heroStyle} id="top">
+        <Image className="logo" src="/logo.png" alt="Logotipo M4 Barbearia" width={150} height={150} />
+        <h1>M4 BARBEARIA</h1>
+        <p>Corte, barba e acabamento com precisão. Três barbeiros, um padrão. Reserve seu horário em menos de um minuto.</p>
+        <div className="actions">
+          <a className="btn" href="#agendar">Agendar horário</a>
+          <a className="btn ghost" href="#servicos">Ver serviços</a>
+        </div>
+      </section>
+
+      <section className="block" id="servicos">
+        <div className="container">
+          <h2>Serviços</h2>
+          <p className="sub">Preço e duração de cada serviço.</p>
+          <div className="grid">
+            {services.map((s) => (
+              <div className="card" key={s.id}>
+                <h3>{s.name}</h3>
+                <p>{s.description || ''}</p>
+                <div className="price">{price(s.price)}</div>
+                <p style={{ marginTop: 6 }}>{s.duration_min || 45} minutos</p>
+              </div>
+            ))}
+            {services.length === 0 && <p className="sub">Nenhum serviço cadastrado ainda.</p>}
+          </div>
+        </div>
+      </section>
+
+      <section className="block" id="barbeiros" style={{ background: '#0d0d0d' }}>
+        <div className="container">
+          <h2>Barbeiros</h2>
+          <p className="sub">Escolha seu barbeiro na hora de agendar — ou deixe com qualquer profissional disponível.</p>
+          <div className="grid">
+            {barbers.map((b) => (
+              <div className="card" key={b.id}>
+                {b.photo_url ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img className="barber-photo" src={b.photo_url} alt={`Foto de ${b.name}`} />
+                ) : (
+                  <div className="barber-initials">{b.name.slice(0, 1)}</div>
+                )}
+                <h3>{b.name}</h3>
+                <p>{b.specialty || ''}</p>
+              </div>
+            ))}
+            {barbers.length === 0 && <p className="sub">Nenhum barbeiro ativo no momento.</p>}
+          </div>
+        </div>
+      </section>
+
+      <section className="block" id="agendar">
+        <div className="container">
+          <Booking services={services} barbers={barbers} />
+        </div>
+      </section>
+
+      <section className="block" id="horarios" style={{ background: '#0d0d0d' }}>
+        <div className="container">
+          <h2>Horários de funcionamento</h2>
+          <p className="sub">Sessões de 45 minutos.</p>
+          <div className="hours">
+            <div className="row"><span>Segunda a sábado</span><b>08h às 22h</b></div>
+            <div className="row">
+              <span>Domingo</span>
+              <b>{settings.sunday_open ? '08h às 22h' : 'Fechado'}</b>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="block" id="contato">
+        <div className="container">
+          <h2>Contato</h2>
+          <p className="sub">Fale com a barbearia pelo WhatsApp ou agende direto pelo site.</p>
+          {waLink ? (
+            <a className="btn" href={waLink} target="_blank" rel="noreferrer">Chamar no WhatsApp</a>
+          ) : (
+            <p className="sub">WhatsApp ainda não configurado — o administrador pode configurar em Ajustes no painel.</p>
+          )}
+        </div>
+      </section>
+
+      <footer className="site">
+        <div className="container inner">
+          <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <Image src="/logo.png" alt="M4 Barbearia" width={44} height={44} />
+            M4 Barbearia — Corte, barba e acabamento com precisão.
+          </span>
+          <a href="/admin">Área restrita</a>
+        </div>
+      </footer>
+    </>
+  );
+}

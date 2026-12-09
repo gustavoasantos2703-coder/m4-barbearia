@@ -1,0 +1,59 @@
+// Horários de funcionamento: 08:00 às 22:00, sessões de 45 minutos.
+// Último horário de início: 21:15 (termina às 22:00).
+export const OPEN_HOUR = 8;
+export const CLOSE_HOUR = 22;
+export const SLOT_MINUTES = 45;
+
+export function slotsForDay(): string[] {
+  const slots: string[] = [];
+  let minutes = OPEN_HOUR * 60;
+  const end = CLOSE_HOUR * 60;
+  while (minutes + SLOT_MINUTES <= end) {
+    const h = Math.floor(minutes / 60);
+    const m = minutes % 60;
+    slots.push(`${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`);
+    minutes += SLOT_MINUTES;
+  }
+  return slots;
+}
+
+export function toISODate(d: Date): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+export function addDaysISO(iso: string, days: number): string {
+  const [y, m, d] = iso.split('-').map(Number);
+  const dt = new Date(y, m - 1, d + days);
+  return toISODate(dt);
+}
+
+export function isSundayISO(iso: string): boolean {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(y, m - 1, d).getDay() === 0;
+}
+
+export function formatDateBR(iso: string): string {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString('pt-BR', {
+    weekday: 'short',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  });
+}
+
+export function formatTime(hhmmss: string): string {
+  return hhmmss.slice(0, 5);
+}
+
+export function formatBRL(value: number | null): string {
+  if (value === null || value === undefined) return 'A definir';
+  return value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+}
+
+export function todayISO(): string {
+  return toISODate(new Date());
+}

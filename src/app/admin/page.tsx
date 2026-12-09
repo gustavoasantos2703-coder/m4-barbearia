@@ -1,0 +1,67 @@
+'use client';
+import { useEffect, useState } from 'react';
+import Image from 'next/image';
+import { supabase } from '@/lib/supabase';
+import AdminPanel from '@/components/AdminPanel';
+
+export default function AdminPage() {
+  const [token, setToken] = useState<string | null>(null);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => {
+      if (data.session?.access_token) setToken(data.session.access_token);
+      setLoading(false);
+    });
+  }, []);
+
+  async function login() {
+    setError(null);
+    setBusy(true);
+    const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+    setBusy(false);
+    if (error || !data.session) {
+      setError('E-mail ou senha inválidos. Verifique e tente de novo.');
+      return;
+    }
+    setToken(data.session.access_token);
+  }
+
+  async function logout() {
+    await supabase.auth.signOut();
+    setToken(null);
+  }
+
+  if (loading) return <div className="admin"><p className="sub">Carregando…</p></div>;
+
+  if (!token) {
+    return (
+      <div className="admin">
+        <div className="login">
+          <Image src="/logo.png" alt="M4 Barbearia" width={96} height={96} />
+          <h2 style={{ margin: '8px 0 4px' }}>Painel do administrador</h2>
+          <p className="sub">Entre com o e-mail e a senha do admin criados no Supabase.</p>
+          <div className="field" style={{ textAlign: 'left' }}>
+            <label>E-mail</label>
+            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="admin@m4barbearia.com" />
+          </div>
+          <div className="field" style={{ textAlign: 'left' }}>
+            <label>Senha</label>
+            <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Sua senha" onKeyDown={(e) => { if (e.key === 'Enter') login(); }} />
+          </div>
+          {error && <div className="msg err">{error}</div>}
+          <button className="btn" style={{ width: '100%' }} disabled={busy} onClick={login}>
+            {busy ? 'Entrando…' : 'Entrar'}
+          </button>
+          <p style={{ marginTop: 16 }}><a href="/">← Voltar ao site</a></p>
+        </div>
+      </div>
+    );
+  }
+
+  return <AdminPanel token={token} onLogout={logout} onExpired={() => setToken(null)} />;
+}
