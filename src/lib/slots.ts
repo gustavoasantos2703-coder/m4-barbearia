@@ -38,6 +38,20 @@ export function toISODate(d: Date): string {
   return `${y}-${m}-${day}`;
 }
 
+// Horário de Fortaleza (UTC-3, sem horário de verão). O servidor da Vercel
+// roda em UTC, então "hoje" e "agora" precisam ser calculados em -03:00,
+// senão perto da meia-noite o site erra o dia e os horários já passados
+// continuam aparecendo como livres.
+export function nowInFortaleza(): Date {
+  return new Date(Date.now() - 3 * 60 * 60 * 1000);
+}
+
+/** Minutos desde 00:00 de hoje, no horário de Fortaleza. */
+export function nowMinutesFortaleza(): number {
+  const n = nowInFortaleza();
+  return n.getUTCHours() * 60 + n.getUTCMinutes();
+}
+
 export function addDaysISO(iso: string, days: number): string {
   const [y, m, d] = iso.split('-').map(Number);
   const dt = new Date(y, m - 1, d + days);
@@ -69,5 +83,10 @@ export function formatBRL(value: number | null): string {
 }
 
 export function todayISO(): string {
-  return toISODate(new Date());
+  // Data de hoje em Fortaleza (UTC-3), não a data do servidor (UTC).
+  const n = nowInFortaleza();
+  const y = n.getUTCFullYear();
+  const m = String(n.getUTCMonth() + 1).padStart(2, '0');
+  const day = String(n.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
 }
