@@ -8,6 +8,10 @@ export async function GET(req: Request) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
     return NextResponse.json({ error: 'Data inválida.' }, { status: 400 });
   }
+  // Duração total pedida, em minutos (soma dos serviços). Padrão: 45.
+  // Pode ser menor que 45 (ex.: corte 25 + sobrancelha 10 = 35 min).
+  const rawDuration = Number(searchParams.get('durationMin') || 45);
+  const durationMin = Number.isFinite(rawDuration) ? Math.min(480, Math.max(1, rawDuration)) : 45;
   const client = getServiceClient();
   if (!client) {
     return NextResponse.json(
@@ -15,6 +19,6 @@ export async function GET(req: Request) {
       { status: 503 },
     );
   }
-  const result = await getAvailability(client, date, barberId);
+  const result = await getAvailability(client, date, barberId, durationMin);
   return NextResponse.json(result);
 }
