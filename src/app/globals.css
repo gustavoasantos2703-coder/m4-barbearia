@@ -83,6 +83,16 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
 table.tbl th, table.tbl td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
 table.tbl th { color: var(--muted); font-weight: 600; }
 .toolbar { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; align-items: center; }
+/* Instagram em destaque: selo grande com o gradiente da marca. */
+.ig-row { display: inline-flex; align-items: center; gap: 14px; text-decoration: none; margin-top: 4px; }
+.ig-row:hover .ig-badge { transform: scale(1.06); }
+.ig-badge { display: inline-flex; align-items: center; justify-content: center; width: 64px; height: 64px; min-width: 64px; border-radius: 50%; background: linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888); box-shadow: 0 4px 18px rgba(220, 39, 103, .45); transition: transform .15s ease; }
+.ig-badge svg { width: 36px; height: 36px; }
+.ig-badge.small { width: 30px; height: 30px; min-width: 30px; box-shadow: none; }
+.ig-badge.small svg { width: 18px; height: 18px; }
+.ig-text { display: flex; flex-direction: column; gap: 2px; }
+.ig-text b { font-size: 18px; }
+.ig-text span { font-size: 14px; }
 .toolbar input, .toolbar select { background: #0d0d0d; border: 1px solid #333; color: #fff; border-radius: 10px; padding: 10px 12px; font-size: 14px; }
 .status { font-size: 12px; padding: 3px 9px; border-radius: 999px; border: 1px solid #444; white-space: nowrap; }
 .status.pending { color: #ffd479; border-color: #6b5518; }
