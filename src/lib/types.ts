@@ -45,10 +45,12 @@ export type Settings = {
   whatsapp_number: string;
   sunday_open: boolean;
   hero_image_url: string;
+  instagram_handle: string;
 };
 
 export const DEFAULT_SETTINGS: Settings = {
   whatsapp_number: '',
   sunday_open: false,
   hero_image_url: '',
+  instagram_handle: 'm4barbearia',
 };
