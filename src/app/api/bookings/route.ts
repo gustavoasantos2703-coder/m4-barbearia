@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { getAvailability, getServiceClient, readSettings, requireAdmin } from '@/lib/server';
-import { isSundayISO, slotsForDay, todayISO } from '@/lib/slots';
+import { addMinutesToTime, isSundayISO, SLOT_MINUTES, slotsForDay, timeToMinutes, todayISO } from '@/lib/slots';
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
@@ -18,16 +18,23 @@ export async function POST(req: Request) {
   } catch {
     return NextResponse.json({ error: 'Dados inválidos.' }, { status: 400 });
   }
-  const serviceId = String(body.serviceId || '');
+  // Serviços: aceita serviceIds: string[] (novo, multi-serviço) ou o
+  // serviceId único de antes (compatibilidade). Sem duplicatas.
+  const rawIds = Array.isArray(body.serviceIds)
+    ? (body.serviceIds as unknown[]).map(String)
+    : [String(body.serviceId || '')];
+  const serviceIds = [...new Set(rawIds.filter(Boolean))];
   const barberChoice = String(body.barberId || '');
   const date = String(body.date || '');
   const time = String(body.time || '');
   const name = String(body.name || '').trim();
   const phone = cleanPhone(String(body.phone || ''));
-  if (!serviceId || !date || !time || !name || phone.length < 10) {
+  if (serviceIds.length === 0 || !date || !time || !name || phone.length < 10) {
     return NextResponse.json({ error: 'Preencha serviço, data, horário, nome e telefone válido.' }, { status: 400 });
   }
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < todayISO() || !slotsForDay().includes(time)) {
+  const allSlots = slotsForDay();
+  const startIndex = allSlots.indexOf(time);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < todayISO() || startIndex < 0) {
     return NextResponse.json({ error: 'Data ou horário inválido.' }, { status: 400 });
   }
 
@@ -45,22 +52,36 @@ export async function POST(req: Request) {
     );
   }
 
-  // Serviço existe e está ativo?
-  const { data: service } = await serviceClient
+  // Serviços existem e estão ativos? Mantém a ordem pedida pelo cliente.
+  const { data: foundServices } = await serviceClient
     .from('services')
-    .select('id, name, active')
-    .eq('id', serviceId)
-    .eq('active', true)
-    .single();
-  if (!service) return NextResponse.json({ error: 'Serviço indisponível.' }, { status: 400 });
+    .select('id, name, active, duration_min')
+    .in('id', serviceIds)
+    .eq('active', true);
+  const byId = new Map(
+    ((foundServices || []) as { id: string; name: string; duration_min: number | null }[]).map((s) => [s.id, s]),
+  );
+  const services = serviceIds.map((id) => byId.get(id)).filter((s): s is { id: string; name: string; duration_min: number | null } => Boolean(s));
+  if (services.length !== serviceIds.length) {
+    return NextResponse.json({ error: 'Serviço indisponível.' }, { status: 400 });
+  }
+  // Duração total = soma das durações (cada serviço dura 45 min por padrão).
+  const totalDuration = services.reduce((sum, s) => sum + (s.duration_min || SLOT_MINUTES), 0);
+  const endTime = addMinutesToTime(time, totalDuration);
+  // O atendimento precisa terminar até as 22:00.
+  if (timeToMinutes(endTime) > 22 * 60) {
+    return NextResponse.json({ error: 'Esse horário não comporta todos os serviços escolhidos. Escolha um horário mais cedo.' }, { status: 400 });
+  }
 
   const settings = await readSettings(serviceClient);
   if (isSundayISO(date) && !settings.sunday_open) {
     return NextResponse.json({ error: 'A barbearia não abre aos domingos.' }, { status: 400 });
   }
 
-  // Escolhe o barbeiro (ou o primeiro livre, quando "qualquer").
-  const avail = await getAvailability(serviceClient, date, barberChoice || 'any');
+  // Escolhe o barbeiro (ou o primeiro livre no intervalo inteiro, quando "qualquer").
+  // getAvailability já só marca o horário como livre se o MESMO barbeiro
+  // estiver livre durante todo o intervalo da duração total.
+  const avail = await getAvailability(serviceClient, date, barberChoice || 'any', totalDuration);
   const slot = avail.slots.find((s) => s.time === time);
   if (!slot || !slot.available) {
     return NextResponse.json({ error: 'Esse horário já foi reservado. Escolha outro horário.' }, { status: 409 });
@@ -84,35 +105,62 @@ export async function POST(req: Request) {
     clientId = (created as { id: string }).id;
   }
 
-  const { data: booking, error: bErr } = await serviceClient
-    .from('bookings')
-    .insert({
-      client_id: clientId,
-      client_name: name,
-      client_phone: phone,
-      service_id: service.id,
-      service_name: (service as { name: string }).name,
-      barber_id: barberId,
-      booking_date: date,
-      start_time: `${time}:00`,
-      status: 'pending',
-    })
-    .select('id')
-    .single();
-  if (bErr || !booking) {
-    // Índice único (barbeiro + data + horário) impede duplicata em corrida.
-    // Só devolve "já reservado" quando for de fato duplicata (23505).
-    // Qualquer outro erro do banco precisa aparecer, senão o cliente acha
-    // que outra pessoa reservou o horário e fica tentando todos os horários.
-    if ((bErr as { code?: string } | null)?.code === '23505') {
-      return NextResponse.json({ error: 'Esse horário acabou de ser reservado. Escolha outro horário.' }, { status: 409 });
+  // Um agendamento por serviço, em horários sequenciais cumulativos (o 1º
+  // no horário escolhido, cada seguinte começa quando o anterior termina),
+  // mesmo cliente, barbeiro e data. Ex.: corte 25 min às 08:00 e
+  // sobrancelha 10 min às 08:25. Os start_time não precisam cair na grade
+  // de 45 min.
+  const insertedIds: string[] = [];
+  let offsetMin = 0;
+  for (let i = 0; i < services.length; i++) {
+    const svc = services[i];
+    const start = addMinutesToTime(time, offsetMin);
+    offsetMin += svc.duration_min || SLOT_MINUTES;
+    const { data: booking, error: bErr } = await serviceClient
+      .from('bookings')
+      .insert({
+        client_id: clientId,
+        client_name: name,
+        client_phone: phone,
+        service_id: svc.id,
+        service_name: svc.name,
+        barber_id: barberId,
+        booking_date: date,
+        start_time: `${start}:00`,
+        status: 'pending',
+      })
+      .select('id')
+      .single();
+    if (bErr || !booking) {
+      // Desfaz as linhas já inseridas nesta mesma tentativa (rollback).
+      if (insertedIds.length > 0) {
+        await serviceClient.from('bookings').delete().in('id', insertedIds);
+      }
+      // Índice único (barbeiro + data + horário) impede duplicata em corrida.
+      // Só devolve "já reservado" quando for de fato duplicata (23505).
+      // Qualquer outro erro do banco precisa aparecer, senão o cliente acha
+      // que outra pessoa reservou o horário e fica tentando todos os horários.
+      if ((bErr as { code?: string } | null)?.code === '23505') {
+        return NextResponse.json({ error: 'Esse horário acabou de ser reservado. Escolha outro horário.' }, { status: 409 });
+      }
+      return NextResponse.json(
+        { error: `Não foi possível salvar o agendamento: ${(bErr as { message?: string } | null)?.message || 'erro no banco de dados'}` },
+        { status: 500 },
+      );
     }
-    return NextResponse.json(
-      { error: `Não foi possível salvar o agendamento: ${(bErr as { message?: string } | null)?.message || 'erro no banco de dados'}` },
-      { status: 500 },
-    );
+    insertedIds.push((booking as { id: string }).id);
   }
-  return NextResponse.json({ ok: true, bookingId: (booking as { id: string }).id }, { status: 201 });
+  return NextResponse.json(
+    {
+      ok: true,
+      bookingId: insertedIds[0],
+      bookingIds: insertedIds,
+      services: services.map((s) => s.name),
+      totalDuration,
+      endTime,
+    },
+    { status: 201 },
+  );
 }
 
 /** GET do admin: lista agendamentos (com filtros). Exige login. */
