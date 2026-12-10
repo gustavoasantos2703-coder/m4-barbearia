@@ -48,6 +48,9 @@ export default async function Home() {
   const { barbers, services, settings } = await loadCatalog();
   const wa = settings.whatsapp_number.replace(/\D/g, '');
   const waLink = wa ? `https://wa.me/${wa}?text=${encodeURIComponent('Olá! Quero agendar um horário na M4 Barbearia.')}` : null;
+  // Instagram da barbearia (padrão @m4barbearia; o admin pode trocar em Ajustes).
+  const ig = (settings.instagram_handle || 'm4barbearia').replace(/^@/, '').trim();
+  const igLink = ig ? `https://www.instagram.com/${ig}` : null;
   // Foto de fundo padrão da capa (barbearia escura). Se o admin subir outra
   // foto em Ajustes, ela passa a valer no lugar desta.
   const heroImage = settings.hero_image_url || '/hero.jpg';
@@ -144,12 +147,17 @@ export default async function Home() {
       <section className="block" id="contato">
         <div className="container">
           <h2>Contato</h2>
-          <p className="sub">Fale com a barbearia pelo WhatsApp ou agende direto pelo site.</p>
-          {waLink ? (
-            <a className="btn" href={waLink} target="_blank" rel="noreferrer">Chamar no WhatsApp</a>
-          ) : (
-            <p className="sub">WhatsApp ainda não configurado — o administrador pode configurar em Ajustes no painel.</p>
-          )}
+          <p className="sub">Fale com a barbearia pelo WhatsApp, veja os cortes no Instagram ou agende direto pelo site.</p>
+          <div className="toolbar">
+            {waLink ? (
+              <a className="btn" href={waLink} target="_blank" rel="noreferrer">Chamar no WhatsApp</a>
+            ) : (
+              <p className="sub">WhatsApp ainda não configurado — o administrador pode configurar em Ajustes no painel.</p>
+            )}
+            {igLink && (
+              <a className="btn ghost" href={igLink} target="_blank" rel="noreferrer">Instagram @{ig}</a>
+            )}
+          </div>
         </div>
       </section>
 
@@ -159,7 +167,10 @@ export default async function Home() {
             <Image src="/logo.png" alt="M4 Barbearia" width={44} height={44} />
             M4 Barbearia — Corte, barba e acabamento com precisão.
           </span>
-          <a href="/admin">Área restrita</a>
+          <span style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
+            {igLink && (<a href={igLink} target="_blank" rel="noreferrer">Instagram @{ig}</a>)}
+            <a href="/admin">Área restrita</a>
+          </span>
         </div>
       </footer>
     </>
