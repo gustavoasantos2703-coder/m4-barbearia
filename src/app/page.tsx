@@ -43,9 +43,10 @@ export default async function Home() {
   const { barbers, services, settings } = await loadCatalog();
   const wa = settings.whatsapp_number.replace(/\D/g, '');
   const waLink = wa ? `https://wa.me/${wa}?text=${encodeURIComponent('Olá! Quero agendar um horário na M4 Barbearia.')}` : null;
-  const heroStyle = settings.hero_image_url
-    ? { backgroundImage: `url(${settings.hero_image_url})` }
-    : undefined;
+  // Foto de fundo padrão da capa (barbearia escura). Se o admin subir outra
+  // foto em Ajustes, ela passa a valer no lugar desta.
+  const heroImage = settings.hero_image_url || '/hero.jpg';
+  const heroStyle = { backgroundImage: `url(${heroImage})` };
 
   return (
     <>
@@ -65,7 +66,7 @@ export default async function Home() {
         </div>
       </header>
 
-      <section className={`hero ${settings.hero_image_url ? 'has-photo' : ''}`} style={heroStyle} id="top">
+      <section className="hero has-photo" style={heroStyle} id="top">
         <Image className="logo" src="/logo.png" alt="Logotipo M4 Barbearia" width={150} height={150} />
         <h1>M4 BARBEARIA</h1>
         <p>Corte, barba e acabamento com precisão. Três barbeiros, um padrão. Reserve seu horário em menos de um minuto.</p>
