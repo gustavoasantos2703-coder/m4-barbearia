@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useMemo, useState } from 'react';
 import type { Barber, Service } from '@/lib/types';
-import { addDaysISO, formatBRL, formatDateBR, todayISO } from '@/lib/slots';
+import { addDaysISO, addMinutesToTime, formatBRL, formatDateBR, todayISO } from '@/lib/slots';
 
 type Slot = { time: string; available: boolean; barberId: string | null };
 
@@ -16,7 +16,7 @@ function dateOptions(): { value: string; label: string }[] {
 }
 
 export default function Booking({ services, barbers }: { services: Service[]; barbers: Barber[] }) {
-  const [serviceId, setServiceId] = useState('');
+  const [serviceIds, setServiceIds] = useState<string[]>([]);
   const [barberId, setBarberId] = useState('any');
   const [date, setDate] = useState('');
   const [slots, setSlots] = useState<Slot[]>([]);
@@ -30,8 +30,16 @@ export default function Booking({ services, barbers }: { services: Service[]; ba
   const [sending, setSending] = useState(false);
 
   const dates = useMemo(() => dateOptions(), []);
-  const service = services.find((s) => s.id === serviceId);
+  const selectedServices = services.filter((s) => serviceIds.includes(s.id));
+  // Duração total = soma das durações dos serviços escolhidos (45 min cada).
+  const totalDuration = selectedServices.reduce((sum, s) => sum + (s.duration_min || 45), 0);
+  const hasUndefinedPrice = selectedServices.some((s) => s.price === null || s.price === undefined);
+  const totalPrice = selectedServices.reduce((sum, s) => sum + (s.price || 0), 0);
   const barber = barbers.find((b) => b.id === barberId);
+
+  function toggleService(id: string) {
+    setServiceIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  }
 
   useEffect(() => {
     if (!date) return;
@@ -39,7 +47,9 @@ export default function Booking({ services, barbers }: { services: Service[]; ba
     setTime('');
     setClosedMsg(null);
     setError(null);
-    fetch(`/api/availability?date=${date}&barberId=${encodeURIComponent(barberId)}`)
+    // A duração total decide quais horários cabem: só aparecem livres os
+    // horários com tempo consecutivo suficiente para todos os serviços.
+    fetch(`/api/availability?date=${date}&barberId=${encodeURIComponent(barberId)}&durationMin=${totalDuration || 45}`)
       .then(async (r) => {
         const j = await r.json();
         if (!r.ok) throw new Error(j.error || 'Não foi possível carregar os horários.');
@@ -48,12 +58,12 @@ export default function Booking({ services, barbers }: { services: Service[]; ba
       })
       .catch((e) => setError(e.message))
       .finally(() => setLoadingSlots(false));
-  }, [date, barberId]);
+  }, [date, barberId, totalDuration]);
 
   async function confirm() {
     setError(null);
-    if (!serviceId || !date || !time || !name.trim() || phone.replace(/\D/g, '').length < 10) {
-      setError('Preencha serviço, data, horário, nome e telefone com DDD.');
+    if (serviceIds.length === 0 || !date || !time || !name.trim() || phone.replace(/\D/g, '').length < 10) {
+      setError('Escolha pelo menos um serviço e preencha data, horário, nome e telefone com DDD.');
       return;
     }
     setSending(true);
@@ -61,12 +71,15 @@ export default function Booking({ services, barbers }: { services: Service[]; ba
       const r = await fetch('/api/bookings', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ serviceId, barberId, date, time, name: name.trim(), phone }),
+        body: JSON.stringify({ serviceIds, serviceId: serviceIds[0], barberId, date, time, name: name.trim(), phone }),
       });
       const j = await r.json();
       if (!r.ok) throw new Error(j.error || 'Não foi possível confirmar o agendamento.');
+      const names = (j.services as string[] | undefined) || selectedServices.map((s) => s.name);
+      const endTime = (j.endTime as string | undefined) || addMinutesToTime(time, totalDuration);
+      const duration = (j.totalDuration as number | undefined) || totalDuration;
       setDone(
-        `Agendamento recebido! ${service?.name || ''} com ${barberId === 'any' ? 'o primeiro barbeiro disponível' : barber?.name || ''} — ${formatDateBR(date)} às ${time}. Chegue com alguns minutos de antecedência.`,
+        `Agendamento recebido! ${names.join(' + ')} com ${barberId === 'any' ? 'o primeiro barbeiro disponível' : barber?.name || ''} — ${formatDateBR(date)} das ${time} às ${endTime} (${duration} min no total). Chegue com alguns minutos de antecedência.`,
       );
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Erro ao confirmar.');
@@ -83,7 +96,7 @@ export default function Booking({ services, barbers }: { services: Service[]; ba
         <button
           className="btn ghost"
           onClick={() => {
-            setDone(null); setServiceId(''); setBarberId('any'); setDate(''); setSlots([]); setTime(''); setName(''); setPhone('');
+            setDone(null); setServiceIds([]); setBarberId('any'); setDate(''); setSlots([]); setTime(''); setName(''); setPhone('');
           }}
         >
           Fazer outro agendamento
@@ -96,7 +109,7 @@ export default function Booking({ services, barbers }: { services: Service[]; ba
     <div className="booking" id="agendar-form">
       <h2>Agendar horário</h2>
       <div className="steps">
-        <span className={`step ${serviceId ? 'on' : ''}`}>1. Serviço</span>
+        <span className={`step ${serviceIds.length > 0 ? 'on' : ''}`}>1. Serviço</span>
         <span className={`step ${barberId ? 'on' : ''}`}>2. Barbeiro</span>
         <span className={`step ${date ? 'on' : ''}`}>3. Data</span>
         <span className={`step ${time ? 'on' : ''}`}>4. Horário</span>
@@ -104,13 +117,21 @@ export default function Booking({ services, barbers }: { services: Service[]; ba
       </div>
 
       <div className="field">
-        <label>Serviço</label>
+        <label>Serviços — escolha um ou mais</label>
+        <p className="sub" style={{ margin: '0 0 8px' }}>Toque para adicionar ou remover. Os serviços são feitos em sequência, no mesmo horário.</p>
         {services.map((s) => (
-          <button key={s.id} type="button" className={`opt ${serviceId === s.id ? 'sel' : ''}`} onClick={() => setServiceId(s.id)}>
+          <button key={s.id} type="button" className={`opt ${serviceIds.includes(s.id) ? 'sel' : ''}`} onClick={() => toggleService(s.id)}>
             <b>{s.name} — {formatBRL(s.price)}</b>
             <span>{s.description || ''} · {s.duration_min || 45} min</span>
           </button>
         ))}
+        {selectedServices.length > 0 && (
+          <p className="sub" style={{ marginTop: 8 }}>
+            Total: {selectedServices.length} {selectedServices.length === 1 ? 'serviço' : 'serviços'} · {totalDuration} min
+            {' · '}
+            {hasUndefinedPrice ? 'Preço a definir' : formatBRL(totalPrice)}
+          </p>
+        )}
       </div>
 
       <div className="field">
