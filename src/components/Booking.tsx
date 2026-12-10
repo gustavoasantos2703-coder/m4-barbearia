@@ -78,8 +78,9 @@ export default function Booking({ services, barbers }: { services: Service[]; ba
       const names = (j.services as string[] | undefined) || selectedServices.map((s) => s.name);
       const endTime = (j.endTime as string | undefined) || addMinutesToTime(time, totalDuration);
       const duration = (j.totalDuration as number | undefined) || totalDuration;
+      const bookedBarber = (j.barberName as string | undefined) || (barberId === 'any' ? 'o primeiro barbeiro disponível' : barber?.name || '');
       setDone(
-        `Agendamento recebido! ${names.join(' + ')} com ${barberId === 'any' ? 'o primeiro barbeiro disponível' : barber?.name || ''} — ${formatDateBR(date)} das ${time} às ${endTime} (${duration} min no total). Chegue com alguns minutos de antecedência.`,
+        `Agendamento recebido! ${names.join(' + ')} com ${bookedBarber} — ${formatDateBR(date)} das ${time} às ${endTime} (${duration} min no total). Chegue com alguns minutos de antecedência.`,
       );
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Erro ao confirmar.');
@@ -165,11 +166,20 @@ export default function Booking({ services, barbers }: { services: Service[]; ba
           {closedMsg && <div className="msg info">{closedMsg}</div>}
           {!loadingSlots && !closedMsg && slots.length > 0 && (
             <div className="chips">
-              {slots.map((s) => (
-                <button key={s.time} type="button" className={`chip ${time === s.time ? 'sel' : ''}`} disabled={!s.available} onClick={() => setTime(s.time)}>
-                  {s.time}
-                </button>
-              ))}
+              {slots.map((s) => {
+                // Quando é "qualquer profissional", mostra quem está livre
+                // naquele horário, para não parecer que o mesmo horário foi
+                // vendido duas vezes: cada barbeiro atende um cliente.
+                const freeBarber = barberId === 'any' && s.available && s.barberId
+                  ? barbers.find((b) => b.id === s.barberId)?.name
+                  : null;
+                return (
+                  <button key={s.time} type="button" className={`chip ${time === s.time ? 'sel' : ''}`} disabled={!s.available} onClick={() => setTime(s.time)}>
+                    {s.time}
+                    {freeBarber && <span style={{ display: 'block', fontSize: 11, opacity: 0.75 }}>{freeBarber}</span>}
+                  </button>
+                );
+              })}
             </div>
           )}
         </div>
