@@ -39,6 +39,7 @@ export async function readSettings(client: SupabaseClient): Promise<Settings> {
     whatsapp_number: map.whatsapp_number ?? DEFAULT_SETTINGS.whatsapp_number,
     sunday_open: map.sunday_open === 'true',
     hero_image_url: map.hero_image_url ?? DEFAULT_SETTINGS.hero_image_url,
+    instagram_handle: map.instagram_handle ?? DEFAULT_SETTINGS.instagram_handle,
   };
 }
 
