@@ -89,6 +89,7 @@ export async function POST(req: Request) {
     .insert({
       client_id: clientId,
       client_name: name,
+      client_phone: phone,
       service_id: service.id,
       service_name: (service as { name: string }).name,
       barber_id: barberId,
