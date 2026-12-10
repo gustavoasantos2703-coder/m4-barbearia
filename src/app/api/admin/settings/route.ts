@@ -11,7 +11,7 @@ export async function POST(req: Request) {
   const admin = await requireAdmin(req);
   if (!admin) return NextResponse.json({ error: 'Não autorizado.' }, { status: 401 });
   const body = await req.json().catch(() => ({}));
-  const allowed = ['whatsapp_number', 'sunday_open', 'hero_image_url'] as const;
+  const allowed = ['whatsapp_number', 'sunday_open', 'hero_image_url', 'instagram_handle'] as const;
   for (const key of allowed) {
     if (key in body) {
       const value = key === 'sunday_open' ? String(body[key] === true || body[key] === 'true') : String(body[key] ?? '');
