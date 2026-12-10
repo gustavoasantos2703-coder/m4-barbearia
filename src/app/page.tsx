@@ -11,9 +11,14 @@ const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
 // site depois de um novo deploy. Com force-dynamic, cada acesso lê os
 // dados atuais do Supabase.
 export const dynamic = 'force-dynamic';
+export const revalidate = 0;
 
 async function loadCatalog() {
-  const client = createClient(url, anonKey);
+  // fetch com cache: 'no-store': nenhuma camada (Next, Vercel, Supabase)
+  // pode devolver uma cópia antiga dos serviços/barbeiros.
+  const client = createClient(url, anonKey, {
+    global: { fetch: (input, init) => fetch(input, { ...init, cache: 'no-store' }) },
+  });
   const [{ data: barbers }, { data: services }, { data: settingsRows }] = await Promise.all([
     client.from('barbers').select('*').eq('active', true).order('sort_order', { ascending: true }),
     client.from('services').select('*').eq('active', true).order('sort_order', { ascending: true }),
