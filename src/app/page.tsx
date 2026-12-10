@@ -59,6 +59,7 @@ export default async function Home() {
           <nav className="main">
             <a href="#servicos">Serviços</a>
             <a href="#barbeiros">Barbeiros</a>
+            <a href="#galeria">Galeria</a>
             <a href="#horarios">Horários</a>
             <a href="#contato">Contato</a>
           </nav>
@@ -112,6 +113,30 @@ export default async function Home() {
               </div>
             ))}
             {barbers.length === 0 && <p className="sub">Nenhum barbeiro ativo no momento.</p>}
+          </div>
+        </div>
+      </section>
+
+      <section className="block" id="galeria">
+        <div className="container">
+          <h2>Galeria</h2>
+          <p className="sub">O cuidado em cada detalhe — do corte à barba.</p>
+          <div className="gallery">
+            <figure>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/gallery-fade.jpg" alt="Degradê feito na máquina" />
+              <figcaption><b>Degradê na máquina</b>Acabamento limpo, na medida.</figcaption>
+            </figure>
+            <figure>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/gallery-shave.jpg" alt="Barba feita na navalha" />
+              <figcaption><b>Barba na navalha</b>Toalha quente e precisão.</figcaption>
+            </figure>
+            <figure>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/gallery-tools.jpg" alt="Ferramentas do barbeiro" />
+              <figcaption><b>Ferramentas de precisão</b>Tesoura, navalha e máquina sempre afiadas.</figcaption>
+            </figure>
           </div>
         </div>
       </section>
