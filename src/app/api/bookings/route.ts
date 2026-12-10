@@ -100,7 +100,16 @@ export async function POST(req: Request) {
     .single();
   if (bErr || !booking) {
     // Índice único (barbeiro + data + horário) impede duplicata em corrida.
-    return NextResponse.json({ error: 'Esse horário acabou de ser reservado. Escolha outro horário.' }, { status: 409 });
+    // Só devolve "já reservado" quando for de fato duplicata (23505).
+    // Qualquer outro erro do banco precisa aparecer, senão o cliente acha
+    // que outra pessoa reservou o horário e fica tentando todos os horários.
+    if ((bErr as { code?: string } | null)?.code === '23505') {
+      return NextResponse.json({ error: 'Esse horário acabou de ser reservado. Escolha outro horário.' }, { status: 409 });
+    }
+    return NextResponse.json(
+      { error: `Não foi possível salvar o agendamento: ${(bErr as { message?: string } | null)?.message || 'erro no banco de dados'}` },
+      { status: 500 },
+    );
   }
   return NextResponse.json({ ok: true, bookingId: (booking as { id: string }).id }, { status: 201 });
 }
