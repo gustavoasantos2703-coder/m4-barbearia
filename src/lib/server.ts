@@ -1,6 +1,6 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { DEFAULT_SETTINGS, type Settings } from './types';
-import { isSundayISO, SLOT_MINUTES, slotsForDay, timeToMinutes } from './slots';
+import { isSundayISO, SLOT_MINUTES, slotsForDay, timeToMinutes, todayISO, nowMinutesFortaleza } from './slots';
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
@@ -129,6 +129,11 @@ export async function getAvailability(
   const slots = slotsForDay().map((time) => {
     const start = timeToMinutes(time);
     const end = start + duration;
+    // Hoje, horários que já passaram não podem ser agendados (hora de
+    // Fortaleza). Um horário que começa agora ou depois continua livre.
+    if (date === todayISO() && start <= nowMinutesFortaleza()) {
+      return { time, available: false, barberId: null };
+    }
     let freeBarber: string | null = null;
     // O atendimento precisa terminar até as 22:00.
     if (end <= 22 * 60) {
