@@ -17,6 +17,20 @@ export function slotsForDay(): string[] {
   return slots;
 }
 
+export function timeToMinutes(hhmm: string): number {
+  const [h, m] = hhmm.split(':').map(Number);
+  return (h || 0) * 60 + (m || 0);
+}
+
+export function minutesToTime(minutes: number): string {
+  return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+}
+
+/** Soma minutos a um horário "HH:MM" e devolve "HH:MM" (ex.: 08:00 + 90 = 09:30). */
+export function addMinutesToTime(hhmm: string, minutes: number): string {
+  return minutesToTime(timeToMinutes(hhmm) + minutes);
+}
+
 export function toISODate(d: Date): string {
   const y = d.getFullYear();
   const m = String(d.getMonth() + 1).padStart(2, '0');
