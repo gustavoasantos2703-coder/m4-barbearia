@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { getAvailability, getServiceClient, readSettings, requireAdmin } from '@/lib/server';
-import { addMinutesToTime, isSundayISO, SLOT_MINUTES, slotsForDay, timeToMinutes, todayISO } from '@/lib/slots';
+import { addMinutesToTime, isSundayISO, SLOT_MINUTES, slotsForDay, timeToMinutes, todayISO, nowMinutesFortaleza } from '@/lib/slots';
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
@@ -36,6 +36,10 @@ export async function POST(req: Request) {
   const startIndex = allSlots.indexOf(time);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < todayISO() || startIndex < 0) {
     return NextResponse.json({ error: 'Data ou horário inválido.' }, { status: 400 });
+  }
+  // Hoje, horário que já passou não pode ser agendado (hora de Fortaleza).
+  if (date === todayISO() && timeToMinutes(time) <= nowMinutesFortaleza()) {
+    return NextResponse.json({ error: 'Esse horário já passou. Escolha um horário mais tarde.' }, { status: 400 });
   }
 
   const serviceClient = getServiceClient();
@@ -150,6 +154,9 @@ export async function POST(req: Request) {
     }
     insertedIds.push((booking as { id: string }).id);
   }
+  // Nome do barbeiro que vai atender (para a confirmação mostrar com quem
+  // ficou o horário, em vez de só "primeiro disponível").
+  const { data: barberRow } = await serviceClient.from('barbers').select('name').eq('id', barberId).single();
   return NextResponse.json(
     {
       ok: true,
@@ -158,6 +165,8 @@ export async function POST(req: Request) {
       services: services.map((s) => s.name),
       totalDuration,
       endTime,
+      barberId,
+      barberName: (barberRow as { name?: string } | null)?.name || null,
     },
     { status: 201 },
   );
