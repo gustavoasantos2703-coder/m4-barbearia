@@ -185,7 +185,6 @@ export default function AdminPanel({ token, onLogout, onExpired }: { token: stri
 
       {tab === 'bookings' && (
         <>
-          <p className="sub">Para excluir o agendamento de teste do Gustavo (03/12/2026, 20h45, Marcos): pesquise “Gustavo” abaixo e clique em Excluir somente nesse agendamento.</p>
           <div className="toolbar">
             <input type="date" value={filterDate} onChange={(e) => setFilterDate(e.target.value)} />
             <input placeholder="Pesquisar cliente…" value={filterQ} onChange={(e) => setFilterQ(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') refreshBookings(); }} />
