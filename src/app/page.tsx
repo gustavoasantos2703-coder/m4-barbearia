@@ -6,6 +6,12 @@ import { DEFAULT_SETTINGS, type Barber, type Service } from '@/lib/types';
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
 
+// A página inicial precisa ser montada a cada visita, não congelada no
+// deploy: senão preço novo, serviço novo e barbeiro novo só aparecem no
+// site depois de um novo deploy. Com force-dynamic, cada acesso lê os
+// dados atuais do Supabase.
+export const dynamic = 'force-dynamic';
+
 async function loadCatalog() {
   const client = createClient(url, anonKey);
   const [{ data: barbers }, { data: services }, { data: settingsRows }] = await Promise.all([
