@@ -14,7 +14,7 @@ export default function AdminPanel({ token, onLogout, onExpired }: { token: stri
   const [barbers, setBarbers] = useState<Barber[]>([]);
   const [services, setServices] = useState<Service[]>([]);
   const [blocks, setBlocks] = useState<Block[]>([]);
-  const [settings, setSettings] = useState<Settings>({ whatsapp_number: '', sunday_open: false, hero_image_url: '' });
+  const [settings, setSettings] = useState<Settings>({ whatsapp_number: '', sunday_open: false, hero_image_url: '', instagram_handle: 'm4barbearia' });
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -346,6 +346,13 @@ export default function AdminPanel({ token, onLogout, onExpired }: { token: stri
           <div className="toolbar">
             <input placeholder="5579999999999" value={settings.whatsapp_number} onChange={(e) => setSettings({ ...settings, whatsapp_number: e.target.value })} style={{ width: 260 }} />
             <button className="btn small" onClick={() => saveSettings({ whatsapp_number: settings.whatsapp_number })}>Salvar WhatsApp</button>
+          </div>
+
+          <h3>Instagram</h3>
+          <p className="sub">Perfil que aparece no botão do Instagram do site (só o nome, sem @, ex.: m4barbearia).</p>
+          <div className="toolbar">
+            <input placeholder="m4barbearia" value={settings.instagram_handle} onChange={(e) => setSettings({ ...settings, instagram_handle: e.target.value.replace(/^@/, '') })} style={{ width: 260 }} />
+            <button className="btn small" onClick={() => saveSettings({ instagram_handle: settings.instagram_handle })}>Salvar Instagram</button>
           </div>
 
           <h3>Funcionamento aos domingos</h3>
