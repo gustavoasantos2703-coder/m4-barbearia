@@ -49,9 +49,9 @@ function price(v: number | null) {
 export default async function Home() {
   const { barbers, services, settings } = await loadCatalog();
   const wa = settings.whatsapp_number.replace(/\D/g, '');
-  const waLink = wa ? `https://wa.me/${wa}?text=${encodeURIComponent('Olá! Quero agendar um horário na M4 Barbearia.')}` : null;
-  // Instagram da barbearia (padrão @m4barbearia; o admin pode trocar em Ajustes).
-  const ig = (settings.instagram_handle || 'm4barbearia').replace(/^@/, '').trim();
+  const waLink = wa ? `https://wa.me/${wa}?text=${encodeURIComponent('Olá! Quero agendar um horário na Sua Barbearia.')}` : null;
+  // Instagram (padrão @gs.sites079; o admin pode trocar em Ajustes).
+  const ig = (settings.instagram_handle || 'gs.sites079').replace(/^@/, '').trim();
   const igLink = ig ? `https://www.instagram.com/${ig}` : null;
   // Endereço da barbearia (editável em Ajustes no painel). Enquanto estiver
   // vazio, o mapa não aparece no site.
@@ -68,8 +68,8 @@ export default async function Home() {
       <header className="top">
         <div className="container inner">
           <a className="brand" href="#top">
-            <Image src="/logo.png" alt="M4 Barbearia" width={42} height={42} />
-            M4 BARBEARIA
+            <Image src="/logo.png" alt="Sua Barbearia" width={42} height={42} />
+            SUA BARBEARIA
           </a>
           <nav className="main">
             <a href="#servicos">Serviços</a>
@@ -82,8 +82,8 @@ export default async function Home() {
       </header>
 
       <section className="hero has-photo" style={heroStyle} id="top">
-        <Image className="logo" src="/logo.png" alt="Logotipo M4 Barbearia" width={150} height={150} />
-        <h1>M4 BARBEARIA</h1>
+        <Image className="logo" src="/logo.png" alt="Logotipo Sua Barbearia" width={150} height={150} />
+        <h1>SUA BARBEARIA</h1>
         <p>Corte, barba e acabamento com precisão. Três barbeiros, um padrão. Reserve seu horário em menos de um minuto.</p>
         <div className="actions">
           <a className="btn" href="#agendar">Agendar horário</a>
@@ -167,7 +167,7 @@ export default async function Home() {
                   <svg viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5" /><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" /><line x1="17.5" y1="6.5" x2="17.51" y2="6.5" /></svg>
                 </span>
                 <span className="ig-text">
-                  <b>Siga a M4 no Instagram</b>
+                  <b>Siga a GS Sites no Instagram</b>
                   <span className="sub">@{ig} — cortes, bastidores e novidades</span>
                 </span>
               </a>
@@ -180,7 +180,7 @@ export default async function Home() {
               <iframe
                 className="map-frame"
                 src={mapsEmbed}
-                title="Mapa da M4 Barbearia"
+                title="Mapa da Sua Barbearia"
                 loading="lazy"
                 referrerPolicy="no-referrer-when-downgrade"
               />
@@ -195,8 +195,8 @@ export default async function Home() {
       <footer className="site">
         <div className="container inner">
           <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <Image src="/logo.png" alt="M4 Barbearia" width={44} height={44} />
-            M4 Barbearia — Corte, barba e acabamento com precisão.
+            <Image src="/logo.png" alt="Sua Barbearia" width={44} height={44} />
+            Sua Barbearia — Corte, barba e acabamento com precisão. Site de exemplo da GS Sites.
           </span>
           <span style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
             {igLink && (

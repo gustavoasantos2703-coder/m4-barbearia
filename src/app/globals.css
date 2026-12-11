@@ -1,7 +1,7 @@
-:root { --black: #0a0a0a; --dark: #141414; --grey: #1f1f1f; --line: #2a2a2a; --white: #fff; --muted: #b3b3b3; --gold: #c07a3a; --gold-2: #e8a866; --gold-dark: #7a4a1e; }
+:root { --black: #081426; --dark: #0d1f3c; --grey: #12294d; --line: #1e3a63; --white: #fff; --muted: #a9c4e2; --gold: #2f7fd0; --gold-2: #9fd0ff; --gold-dark: #1c4e82; }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
-body { margin: 0; background: linear-gradient(rgba(10,10,10,.62), rgba(10,10,10,.78)), url(/bg.jpg) center top / cover fixed, var(--black); color: var(--white); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+body { margin: 0; background: linear-gradient(rgba(8,20,38,.78), rgba(8,20,38,.88)), url(/bg.jpg) center top / cover fixed, var(--black); color: var(--white); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
 a { color: inherit; }
 button { font-family: inherit; cursor: pointer; }
 input, select, textarea { font-family: inherit; }
