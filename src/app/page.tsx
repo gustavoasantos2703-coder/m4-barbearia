@@ -30,6 +30,8 @@ async function loadCatalog() {
       if (r.key === 'whatsapp_number') settings.whatsapp_number = r.value;
       if (r.key === 'sunday_open') settings.sunday_open = r.value === 'true';
       if (r.key === 'hero_image_url') settings.hero_image_url = r.value;
+      if (r.key === 'instagram_handle') settings.instagram_handle = r.value;
+      if (r.key === 'address') settings.address = r.value;
     }
   }
   return {
@@ -51,6 +53,11 @@ export default async function Home() {
   // Instagram da barbearia (padrão @m4barbearia; o admin pode trocar em Ajustes).
   const ig = (settings.instagram_handle || 'm4barbearia').replace(/^@/, '').trim();
   const igLink = ig ? `https://www.instagram.com/${ig}` : null;
+  // Endereço da barbearia (editável em Ajustes no painel). Enquanto estiver
+  // vazio, o mapa não aparece no site.
+  const address = (settings.address || '').trim();
+  const mapsEmbed = address ? `https://maps.google.com/maps?q=${encodeURIComponent(address)}&output=embed` : null;
+  const mapsLink = address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}` : null;
   // Foto de fundo padrão da capa (barbearia escura). Se o admin subir outra
   // foto em Ajustes, ela passa a valer no lugar desta.
   const heroImage = settings.hero_image_url || '/hero.jpg';
@@ -166,6 +173,22 @@ export default async function Home() {
               </a>
             )}
           </div>
+          {address && mapsEmbed && mapsLink && (
+            <div className="address-block">
+              <h3>Onde fica</h3>
+              <p className="sub">{address}</p>
+              <iframe
+                className="map-frame"
+                src={mapsEmbed}
+                title="Mapa da M4 Barbearia"
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+              />
+              <div className="toolbar" style={{ marginTop: 12 }}>
+                <a className="btn" href={mapsLink} target="_blank" rel="noreferrer">Como chegar</a>
+              </div>
+            </div>
+          )}
         </div>
       </section>
 
