@@ -46,6 +46,7 @@ export type Settings = {
   sunday_open: boolean;
   hero_image_url: string;
   instagram_handle: string;
+  address: string;
 };
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -53,4 +54,5 @@ export const DEFAULT_SETTINGS: Settings = {
   sunday_open: false,
   hero_image_url: '',
   instagram_handle: 'm4barbearia',
+  address: '',
 };

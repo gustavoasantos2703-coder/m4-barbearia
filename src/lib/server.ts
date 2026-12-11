@@ -40,6 +40,7 @@ export async function readSettings(client: SupabaseClient): Promise<Settings> {
     sunday_open: map.sunday_open === 'true',
     hero_image_url: map.hero_image_url ?? DEFAULT_SETTINGS.hero_image_url,
     instagram_handle: map.instagram_handle ?? DEFAULT_SETTINGS.instagram_handle,
+    address: map.address ?? DEFAULT_SETTINGS.address,
   };
 }
 
