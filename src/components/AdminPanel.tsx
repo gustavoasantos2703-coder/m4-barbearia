@@ -14,7 +14,7 @@ export default function AdminPanel({ token, onLogout, onExpired }: { token: stri
   const [barbers, setBarbers] = useState<Barber[]>([]);
   const [services, setServices] = useState<Service[]>([]);
   const [blocks, setBlocks] = useState<Block[]>([]);
-  const [settings, setSettings] = useState<Settings>({ whatsapp_number: '', sunday_open: false, hero_image_url: '', instagram_handle: 'm4barbearia', address: '' });
+  const [settings, setSettings] = useState<Settings>({ whatsapp_number: '', sunday_open: false, hero_image_url: '', instagram_handle: 'gs.sites079', address: '' });
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -137,7 +137,7 @@ export default function AdminPanel({ token, onLogout, onExpired }: { token: stri
     <div className="admin">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
         <h1 style={{ display: 'flex', alignItems: 'center', gap: 12, margin: 0 }}>
-          <Image src="/logo.png" alt="M4" width={48} height={48} style={{ borderRadius: '50%' }} />
+          <Image src="/logo.png" alt="Sua Barbearia" width={48} height={48} style={{ borderRadius: '50%' }} />
           Painel do administrador
         </h1>
         <span style={{ display: 'flex', gap: 8 }}>
@@ -349,9 +349,9 @@ export default function AdminPanel({ token, onLogout, onExpired }: { token: stri
           </div>
 
           <h3>Instagram</h3>
-          <p className="sub">Perfil que aparece no botão do Instagram do site (só o nome, sem @, ex.: m4barbearia).</p>
+          <p className="sub">Perfil que aparece no botão do Instagram do site (só o nome, sem @, ex.: gs.sites079).</p>
           <div className="toolbar">
-            <input placeholder="m4barbearia" value={settings.instagram_handle} onChange={(e) => setSettings({ ...settings, instagram_handle: e.target.value.replace(/^@/, '') })} style={{ width: 260 }} />
+            <input placeholder="gs.sites079" value={settings.instagram_handle} onChange={(e) => setSettings({ ...settings, instagram_handle: e.target.value.replace(/^@/, '') })} style={{ width: 260 }} />
             <button className="btn small" onClick={() => saveSettings({ instagram_handle: settings.instagram_handle })}>Salvar Instagram</button>
           </div>
 
