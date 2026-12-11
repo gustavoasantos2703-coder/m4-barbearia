@@ -14,7 +14,7 @@ export default function AdminPanel({ token, onLogout, onExpired }: { token: stri
   const [barbers, setBarbers] = useState<Barber[]>([]);
   const [services, setServices] = useState<Service[]>([]);
   const [blocks, setBlocks] = useState<Block[]>([]);
-  const [settings, setSettings] = useState<Settings>({ whatsapp_number: '', sunday_open: false, hero_image_url: '', instagram_handle: 'm4barbearia' });
+  const [settings, setSettings] = useState<Settings>({ whatsapp_number: '', sunday_open: false, hero_image_url: '', instagram_handle: 'm4barbearia', address: '' });
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -353,6 +353,13 @@ export default function AdminPanel({ token, onLogout, onExpired }: { token: stri
           <div className="toolbar">
             <input placeholder="m4barbearia" value={settings.instagram_handle} onChange={(e) => setSettings({ ...settings, instagram_handle: e.target.value.replace(/^@/, '') })} style={{ width: 260 }} />
             <button className="btn small" onClick={() => saveSettings({ instagram_handle: settings.instagram_handle })}>Salvar Instagram</button>
+          </div>
+
+          <h3>Endereço</h3>
+          <p className="sub">Endereço que aparece na seção Contato do site, com mapa e botão “como chegar” (rua, número, bairro e cidade). Deixe vazio enquanto não tiver o endereço — o mapa fica escondido.</p>
+          <div className="toolbar">
+            <input placeholder="Rua Exemplo, 123 - Bairro, Cidade - UF" value={settings.address} onChange={(e) => setSettings({ ...settings, address: e.target.value })} style={{ width: 420, maxWidth: '100%' }} />
+            <button className="btn small" onClick={() => saveSettings({ address: settings.address })}>Salvar endereço</button>
           </div>
 
           <h3>Funcionamento aos domingos</h3>
