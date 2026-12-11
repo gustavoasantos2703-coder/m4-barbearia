@@ -53,6 +53,6 @@ export const DEFAULT_SETTINGS: Settings = {
   whatsapp_number: '',
   sunday_open: false,
   hero_image_url: '',
-  instagram_handle: 'm4barbearia',
+  instagram_handle: 'gs.sites079',
   address: '',
 };
