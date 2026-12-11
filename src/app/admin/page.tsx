@@ -42,12 +42,12 @@ export default function AdminPage() {
     return (
       <div className="admin">
         <div className="login">
-          <Image src="/logo.png" alt="M4 Barbearia" width={96} height={96} />
+          <Image src="/logo.png" alt="Sua Barbearia" width={96} height={96} />
           <h2 style={{ margin: '8px 0 4px' }}>Painel do administrador</h2>
           <p className="sub">Entre com o e-mail e a senha do admin criados no Supabase.</p>
           <div className="field" style={{ textAlign: 'left' }}>
             <label>E-mail</label>
-            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="admin@m4barbearia.com" />
+            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="admin@suabarbearia.com" />
           </div>
           <div className="field" style={{ textAlign: 'left' }}>
             <label>Senha</label>
